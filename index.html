@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BINGOO SOCIAL</title>
+<style>
+* { box-sizing: border-box; }
+html, body { margin: 0; width: 100%; height: 100%; font-family: "Segoe UI", Arial, sans-serif; }
+body { background: white; color: black; overflow: hidden; }
+button, input { font-family: inherit; }
+button { cursor: pointer; }
+button:focus-visible, input:focus-visible { outline: 3px solid #1479e8; outline-offset: 2px; }
+
+/* Pantalla de presentación */
+#splash {
+  position: fixed; inset: 0; z-index: 10;
+  background: linear-gradient(45deg, #4da3ff, #ffd93d);
+  display: flex; justify-content: center; align-items: center;
+  opacity: 0; transition: opacity .9s ease;
+}
+#splash.visible { opacity: 1; }
+#splash .content { text-align: center; color: white; padding: 25px; z-index: 2; }
+#splash h1 { font-size: clamp(50px, 8vw, 90px); margin: 0 0 30px; }
+#splash p { font-size: clamp(20px, 3vw, 30px); font-weight: bold; }
+#splash .seal { color: black; font-size: clamp(16px, 2.5vw, 25px); margin-top: 65px; }
+.confetti { position: absolute; border-radius: 50%; opacity: .7; pointer-events: none; }
+
+/* Ventana principal */
+#app { height: 100dvh; display: flex; flex-direction: column; }
+.toolbar {
+  background: lightgray; min-height: 80px;
+  display: flex; align-items: center; flex-wrap: wrap;
+  gap: 10px; padding: 12px 20px;
+}
+.toolbar button {
+  min-width: 120px; height: 40px; font-size: 20px; font-weight: bold;
+  border: 1px solid #888; border-radius: 3px; background: #f5f5f5;
+  color: black;
+}
+.toolbar label { font-size: 18px; font-weight: bold; margin-left: 10px; }
+.toolbar input { width: 85px; height: 30px; font-size: 17px; }
+#licenseBtn { font-size: 18px; margin-left: 10px; }
+
+.main {
+  display: flex; flex: 1; min-height: 0;
+}
+.number-panel {
+  flex: 0 0 65%; display: flex;
+  align-items: center; justify-content: center;
+  min-width: 0; overflow: hidden;
+}
+#currentNumber {
+  font-size: min(35vw, 55vh, 500px);
+  font-weight: bold; line-height: 1;
+  white-space: nowrap;
+}
+.right-panel {
+  flex: 1; min-width: 0; min-height: 0;
+  display: flex; flex-direction: column;
+  border-left: 8px solid #ddd;
+}
+.history {
+  height: 150px; flex-shrink: 0;
+  display: flex; align-items: flex-start;
+  gap: 20px; overflow-x: auto; overflow-y: hidden;
+  padding: 10px; white-space: nowrap;
+}
+.history span {
+  font-size: 30px; font-weight: bold;
+  padding: 5px 10px; flex-shrink: 0;
+}
+.board {
+  flex: 1; min-height: 0;
+  display: grid; grid-template-columns: repeat(10, minmax(0, 1fr));
+  grid-template-rows: repeat(9, minmax(0, 1fr));
+}
+.cell {
+  display: flex; align-items: center; justify-content: center;
+  background: white; color: black;
+  font-size: clamp(11px, 1.25vw, 22px);
+  font-weight: bold; margin: 1px;
+}
+.cell.drawn { background: red; color: white; }
+
+dialog { border: 1px solid #888; border-radius: 6px; padding: 25px; max-width: 90vw; }
+dialog::backdrop { background: #0006; }
+dialog button { padding: 7px 20px; }
+
+@media (max-width: 700px) {
+  .toolbar { padding: 8px; gap: 6px; }
+  .toolbar button { min-width: 75px; font-size: 15px; }
+  .toolbar label { font-size: 14px; margin-left: 0; }
+  #licenseBtn { margin-left: 0; }
+  .main { flex-direction: column; }
+  .number-panel { flex: 0 0 43%; }
+  #currentNumber { font-size: min(42vw, 32vh); }
+  .right-panel { border-left: 0; border-top: 5px solid #ddd; }
+  .history { height: 75px; gap: 8px; }
+  .history span { font-size: 20px; }
+  .cell { font-size: clamp(11px, 3vw, 20px); }
+}
+</style>
+</head>
+<body>
+
+<div id="splash" aria-label="Presentación BINGOO">
+  <div class="content">
+    <h1>BINGOO</h1>
+    <p>El bingo más divertido para uso sin ánimo de lucro</p>
+    <p class="seal">USO PRIVADO Y SIN ÁNIMO DE LUCRO</p>
+  </div>
+</div>
+
+<div id="app">
+  <header class="toolbar">
+    <button id="startBtn" type="button">Iniciar</button>
+    <button id="stopBtn" type="button">Parar</button>
+    <button id="resetBtn" type="button">Reiniciar</button>
+    <label for="frequency">Frecuencia (ms):</label>
+    <input id="frequency" type="number" min="200" max="15000" step="200" value="4000">
+    <button id="licenseBtn" type="button">Licencia</button>
+  </header>
+
+  <main class="main">
+    <section class="number-panel" aria-label="Número actual">
+      <div id="currentNumber" aria-live="polite">—</div>
+    </section>
+    <section class="right-panel">
+      <div id="history" class="history" aria-label="Historial de números"></div>
+      <div id="board" class="board" aria-label="Tablero de 90 números"></div>
+    </section>
+  </main>
+</div>
+
+<dialog id="licenseDialog">
+  <h3>Licencia</h3>
+  <p>Copyright © Alfredo Huergo Zapico</p>
+  <p>Software desarrollado para uso privado.</p>
+  <button id="closeLicense" type="button">Aceptar</button>
+</dialog>
+
+<script>
+(() => {
+  "use strict";
+
+  const $ = id => document.getElementById(id);
+  const board = $("board");
+  const history = $("history");
+  const current = $("currentNumber");
+  const frequency = $("frequency");
+  const splash = $("splash");
+
+  let available = [];
+  let timer = null;
+  let running = false;
+  let finished = false;
+  let voices = [];
+
+  // Construir las 90 casillas.
+  for (let n = 1; n <= 90; n++) {
+    const cell = document.createElement("div");
+    cell.className = "cell";
+    cell.textContent = n;
+    cell.id = "cell-" + n;
+    board.appendChild(cell);
+  }
+
+  function reset() {
+    stop();
+    available = Array.from({ length: 90 }, (_, i) => i + 1);
+    finished = false;
+    current.textContent = "—";
+    history.replaceChildren();
+    board.querySelectorAll(".drawn").forEach(cell => cell.classList.remove("drawn"));
+    if ("speechSynthesis" in window) speechSynthesis.cancel();
+  }
+
+  function stop() {
+    running = false;
+    if (timer !== null) {
+      clearInterval(timer);
+      timer = null;
+    }
+  }
+
+  function getFrequency() {
+    let n = Number(frequency.value);
+    if (!Number.isFinite(n)) n = 4000;
+    n = Math.max(200, Math.min(15000, n));
+    n = Math.round(n / 200) * 200;
+    return Math.max(200, Math.min(15000, n));
+  }
+
+  function start() {
+    if (running || finished) return;
+    frequency.value = getFrequency();
+    running = true;
+    timer = setInterval(drawNumber, getFrequency());
+  }
+
+  function numberToWords(n) {
+    const units = ["", "uno", "dos", "tres", "cuatro", "cinco", "seis", "siete", "ocho", "nueve"];
+    const tens = ["", "diez", "veinte", "treinta", "cuarenta", "cincuenta", "sesenta", "setenta", "ochenta", "noventa"];
+    const specials = {
+      11:"once", 12:"doce", 13:"trece", 14:"catorce", 15:"quince"
+    };
+    if (specials[n]) return specials[n];
+    if (n > 15 && n < 20) return "dieci" + units[n % 10];
+    if (n > 20 && n < 30) return "veinti" + units[n % 10];
+    if (n < 10) return units[n];
+    if (n % 10 === 0) return tens[n / 10];
+    return tens[Math.floor(n / 10)] + " y " + units[n % 10];
+  }
+
+  function announce(text) {
+    if (!("speechSynthesis" in window)) return;
+    const utterance = new SpeechSynthesisUtterance(text);
+    utterance.lang = "es-ES";
+    utterance.rate = 1;
+    utterance.volume = 1;
+    const spanish = voices.find(v => v.lang.toLowerCase() === "es-es")
+      || voices.find(v => v.lang.toLowerCase().startsWith("es"));
+    if (spanish) utterance.voice = spanish;
+    speechSynthesis.speak(utterance);
+  }
+
+  function drawNumber() {
+    if (!available.length) {
+      current.textContent = "FIN";
+      finished = true;
+      stop();
+      announce("Fin del bombo");
+      return;
+    }
+
+    // Extracción uniforme sin repeticiones.
+    const index = Math.floor(Math.random() * available.length);
+    const number = available.splice(index, 1)[0];
+
+    current.textContent = number;
+    $("cell-" + number).classList.add("drawn");
+
+    const item = document.createElement("span");
+    item.textContent = number;
+    history.prepend(item);
+    history.scrollLeft = 0;
+
+    const clarification = number >= 10
+      ? "... " + Math.floor(number / 10) + " " + (number % 10)
+      : "";
+    announce(numberToWords(number) + clarification);
+  }
+
+  $("startBtn").addEventListener("click", start);
+  $("stopBtn").addEventListener("click", stop);
+  $("resetBtn").addEventListener("click", reset);
+
+  frequency.addEventListener("change", () => {
+    frequency.value = getFrequency();
+    if (running) {
+      clearInterval(timer);
+      timer = setInterval(drawNumber, getFrequency());
+    }
+  });
+
+  const licenseDialog = $("licenseDialog");
+  $("licenseBtn").addEventListener("click", () => licenseDialog.showModal());
+  $("closeLicense").addEventListener("click", () => licenseDialog.close());
+
+  if ("speechSynthesis" in window) {
+    voices = speechSynthesis.getVoices();
+    speechSynthesis.addEventListener("voiceschanged", () => {
+      voices = speechSynthesis.getVoices();
+    });
+  }
+
+  // Pantalla de presentación: entrada, espera y salida.
+  const colors = ["#ff2e63", "#ffffff", "#33d17a", "#7755ff", "#ff8c00", "#00c8ff"];
+  for (let i = 0; i < 60; i++) {
+    const dot = document.createElement("div");
+    dot.className = "confetti";
+    const size = 6 + Math.random() * 8;
+    dot.style.width = size + "px";
+    dot.style.height = size + "px";
+    dot.style.left = (Math.random() * 100) + "%";
+    dot.style.top = (Math.random() * 100) + "%";
+    dot.style.background = colors[Math.floor(Math.random() * colors.length)];
+    splash.appendChild(dot);
+  }
+
+  reset();
+  requestAnimationFrame(() => splash.classList.add("visible"));
+  setTimeout(() => {
+    splash.classList.remove("visible");
+    setTimeout(() => splash.remove(), 950);
+  }, 3400);
+})();
+</script>
+</body>
+</html>
