@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta name="MSRAI_Label_c3feb43e-95d4-42a1-ae97-85d136991a95_AI_Disclosure" content="Made with AI"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>BINGOO SOCIAL | Generador de cartones</title>
+<style>
+:root{font-family:Segoe UI,Arial,sans-serif;color:#172334;background:#f3f6fb}*{box-sizing:border-box}body{margin:0}header{background:linear-gradient(110deg,#1768b5,#42a5f5);color:white;padding:24px 16px;text-align:center}h1{margin:0;font-size:clamp(27px,5vw,42px)}header p{margin:8px 0 0}.controls{max-width:1050px;margin:20px auto;padding:18px;background:white;border-radius:12px;box-shadow:0 2px 14px #173c6419;display:flex;flex-wrap:wrap;gap:14px;align-items:end}.field{display:flex;flex-direction:column;gap:6px;font-weight:600}.field input{font-size:18px;width:130px;padding:9px;border:1px solid #a9bacb;border-radius:6px}button{padding:11px 18px;border:0;border-radius:7px;background:#1768b5;color:white;font-size:16px;font-weight:700;cursor:pointer}button.secondary{background:#2e596f}button:disabled{opacity:.5;cursor:not-allowed}button:focus-visible,input:focus-visible{outline:3px solid #e99c22;outline-offset:2px}#status{max-width:1050px;margin:0 auto 14px;padding:0 8px;min-height:24px}#sheets{max-width:1050px;margin:auto;padding:0 12px 35px}.sheet{background:white;border-radius:8px;box-shadow:0 2px 12px #1536531a;padding:16px;margin:0 auto 18px;display:grid;grid-template-columns:1fr;gap:14px}.card{break-inside:avoid;border:2px solid #246ba8;background:#fff;padding:5px 7px 7px;min-width:0}.card-head{display:flex;justify-content:space-between;align-items:center;color:#18588d;font-weight:800;font-size:12px;margin-bottom:5px}.card table{width:100%;table-layout:fixed;border-collapse:collapse}.card td{border:1px solid #384b5a;text-align:center;height:51px;font-size:clamp(20px,3vw,29px);font-weight:800;color:#152536}.card td.empty{background:#eaf2f8}.card td:not(.empty){background:#fff}footer{text-align:center;font-size:13px;color:#56687b;padding:16px}.hint{font-size:13px;color:#536477;margin:0;flex-basis:100%}@page{size:A4 portrait;margin:10mm}@media print{html,body{background:white}header,.controls,#status,footer{display:none!important}#sheets{max-width:none;margin:0;padding:0}.sheet{width:190mm;height:277mm;max-height:277mm;box-shadow:none;border-radius:0;padding:0;display:grid;grid-template-rows:repeat(3,minmax(0,1fr));gap:3mm;margin:0;break-after:page;page-break-after:always}.sheet:last-child{break-after:auto;page-break-after:auto}.card{border:1.5px solid #246ba8;padding:1mm 2mm;overflow:hidden}.card-head{font-size:13pt;margin-bottom:2mm}.card td{height:19mm;font-size:27pt}.card td.empty{-webkit-print-color-adjust:exact;print-color-adjust:exact;background:#eaf2f8!important}}@media(max-width:480px){.controls{margin:10px;padding:12px}.card td{height:38px;font-size:clamp(17px,4vw,23px)}.card-head{font-size:10px}}
+</style></head><body>
+<header><h1>BINGOO SOCIAL</h1><p>Generador gratuito de cartones de bingo de 90 bolas</p></header>
+<section class="controls" aria-label="Opciones del generador"><label class="field" for="count">Número de cartones<input id="count" type="number" min="1" max="600" step="1" value="6"></label><button type="button" id="generate">Generar cartones</button><button type="button" class="secondary" id="print" disabled>Imprimir / Guardar PDF</button><p class="hint">Tres cartones grandes por hoja A4, con números de lectura fácil. En el cuadro de impresión selecciona «Guardar como PDF» si quieres descargar el documento.</p></section>
+<div id="status" role="status" aria-live="polite"></div><main id="sheets" aria-label="Cartones generados"></main>
+<footer>© Alfredo Huergo Zapico · BINGOO SOCIAL · Uso recreativo y sin ánimo de lucro</footer>
+<script>
+(()=>{'use strict';
+const count=document.getElementById('count'),out=document.getElementById('sheets'),status=document.getElementById('status'),print=document.getElementById('print');
+const ranges=[[1,9],[10,19],[20,29],[30,39],[40,49],[50,59],[60,69],[70,79],[80,90]];
+function randomInt(max){if(max<=0)throw Error('Rango inválido');const cryptoObj=window.crypto;if(cryptoObj&&cryptoObj.getRandomValues){const a=new Uint32Array(1),limit=Math.floor(4294967296/max)*max;do{cryptoObj.getRandomValues(a)}while(a[0]>=limit);return a[0]%max}return Math.floor(Math.random()*max)}
+function shuffle(arr){for(let i=arr.length-1;i>0;i--){let j=randomInt(i+1);[arr[i],arr[j]]=[arr[j],arr[i]]}return arr}
+function makeCard(){
+// Reparto: una casilla por columna y otras seis, sin superar tres por columna.
+for(let attempt=0;attempt<1500;attempt++){
+ const mask=Array.from({length:3},()=>Array(9).fill(false));
+ for(let c=0;c<9;c++)mask[randomInt(3)][c]=true;
+ let rowCounts=mask.map(row=>row.filter(Boolean).length),colCounts=Array.from({length:9},(_,c)=>mask.reduce((n,row)=>n+(row[c]?1:0),0));
+ let success=true;
+ for(let step=0;step<6;step++){
+  const choices=[];
+  for(let r=0;r<3;r++)if(rowCounts[r]<5)for(let c=0;c<9;c++)if(!mask[r][c]&&colCounts[c]<3)choices.push([r,c]);
+  if(!choices.length){success=false;break}
+  const [r,c]=choices[randomInt(choices.length)];mask[r][c]=true;rowCounts[r]++;colCounts[c]++;
+ }
+ if(!success||rowCounts.some(n=>n!==5))continue;
+ const card=Array.from({length:3},()=>Array(9).fill(null));
+ for(let c=0;c<9;c++){
+  const [lo,hi]=ranges[c];const values=shuffle(Array.from({length:hi-lo+1},(_,i)=>lo+i)).slice(0,colCounts[c]).sort((a,b)=>a-b);
+  const rows=[0,1,2].filter(r=>mask[r][c]);rows.forEach((r,i)=>card[r][c]=values[i]);
+ }
+ return card;
+}
+throw Error('No se pudo generar un cartón válido');
+}
+function generate(){const n=Number(count.value);if(!Number.isInteger(n)||n<1||n>600){status.textContent='Introduce un número entero entre 1 y 600.';return}count.value=n;out.replaceChildren();print.disabled=true;const seen=new Set();let made=0,tries=0;const frag=document.createDocumentFragment();let sheet;
+try{while(made<n){if(++tries>n*1000)throw Error('No se pudieron generar suficientes cartones diferentes.');const card=makeCard(),key=card.flat().map(x=>x===null?'_':x).join(',');if(seen.has(key))continue;seen.add(key);if(made%3===0){sheet=document.createElement('section');sheet.className='sheet';frag.appendChild(sheet)}const box=document.createElement('article');box.className='card';const head=document.createElement('div');head.className='card-head';const label=document.createElement('span');label.textContent='BINGOO SOCIAL';const id=document.createElement('span');id.textContent='Cartón '+String(made+1).padStart(3,'0');head.append(label,id);box.appendChild(head);const table=document.createElement('table');table.setAttribute('aria-label','Cartón '+(made+1));const tbody=document.createElement('tbody');for(const row of card){const tr=document.createElement('tr');for(const val of row){const td=document.createElement('td');if(val===null){td.className='empty';td.textContent='';}else td.textContent=val;tr.appendChild(td)}tbody.appendChild(tr)}table.appendChild(tbody);box.appendChild(table);sheet.appendChild(box);made++}out.appendChild(frag);print.disabled=false;status.textContent=`${n} cartón${n===1?'':'es'} generado${n===1?'':'s'} sin repeticiones. ${Math.ceil(n/3)} hoja${n<=3?'':'s'} para imprimir.`;}catch(err){out.replaceChildren();status.textContent='Error al generar cartones: '+err.message}}
+document.getElementById('generate').addEventListener('click',generate);print.addEventListener('click',()=>{if(!print.disabled)window.print()});generate();
+})();
+</script></body></html>
